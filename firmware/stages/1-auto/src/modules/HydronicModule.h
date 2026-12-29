@@ -1,0 +1,196 @@
+#pragma once
+#include "HydronicCore.h"
+#include "SinglePortModule.h"
+#include "MeshService.h"
+#include "NodeDB.h"
+#include "PowerStatus.h"
+#include "graphics/Screen.h"
+#include "concurrency/OSThread.h"
+#include <Preferences.h>
+#include <mbedtls/md.h>
+#include "HydronicProvision.h"
+
+// One pair per secondary channel. Wire format is fixed little-endian on ESP32.
+// Each tag covers the message, direction and both node numbers.
+class HydronicModule final : public SinglePortModule, public Observable<const UIFrameEvent *>, private concurrency::OSThread {
+    static constexpr bool remote = HYDRONIC_ROLE == 1;
+    enum Code : uint8_t { Start=1, Stop, Status, Starting, Running, Stopping, Stopped, Fault, Ack };
+    struct Header {
+        uint8_t magic[3], code;
+        uint32_t id, from, to, seconds;
+    };
+    struct Frame { Header h; uint8_t tag[16]; };
+    static_assert(sizeof(Frame)==36, "Hydronic wire layout");
+    hydronic::Cycle cycle;
+    hydronic::View view;
+    hydronic::PrgKey prg;
+    Preferences nv;
+    uint32_t peer=0, counter=0, source=0, redraw=0;
+    int channel=-1, hops=-1, rssi=0;
+    float snr=0;
+    bool storage=false, failed=false, focus=true, ready=false;
+    uint32_t me() { return nodeDB->getNodeNum(); }
+
+    bool paired() {
+        if (!storage || owner.is_licensed) return false;
+        int found=-1;
+        for (int i=1; i<channels.getNumChannels(); ++i) {
+            auto &ch=channels.getByIndex(i);
+            auto &s=ch.settings;
+            if (ch.role!=meshtastic_Channel_Role_SECONDARY || strcmp(s.name,"Hydronic")) continue;
+            if (found>=0 || s.uplink_enabled || s.downlink_enabled || s.psk.size!=32 ||
+                !s.id || s.id==UINT32_MAX || s.id==me()) return false;
+            bool different=false;
+            for (unsigned j=1;j<32;++j) different |= s.psk.bytes[j]!=s.psk.bytes[0];
+            if (!different) return false;
+            found=i;
+        }
+        if (found<0) return false;
+        channel=found;
+        peer=channels.getByIndex(found).settings.id;
+        return true;
+    }
+
+    bool tag(const Header &h, uint8_t *out) {
+        auto &key=channels.getByIndex(channel).settings.psk;
+        const auto *md=mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
+        uint8_t digest[32];
+        if (!md || mbedtls_md_hmac(md,key.bytes,32,reinterpret_cast<const uint8_t*>(&h),sizeof(h),digest)) return false;
+        memcpy(out,digest,16);
+        return true;
+    }
+    bool sendCode(uint8_t code,uint32_t id,uint32_t seconds=0) {
+        if (!paired() || !config.lora.tx_enabled || (!remote && source!=peer)) return false;
+        Frame f{{{'H','Y',1},code,id,me(),peer,seconds},{}};
+        if (!tag(f.h,f.tag)) return false;
+        auto *p=allocDataPacket();
+        if (!p) return false;
+        p->to=peer;
+        p->channel=channel;
+        p->want_ack=false;
+        p->hop_limit=config.lora.hop_limit;
+        p->decoded.payload.size=sizeof(f);
+        memcpy(p->decoded.payload.bytes,&f,sizeof(f));
+        service->sendToMesh(p);
+        return true;
+    }
+    void command(uint8_t op,uint32_t now) {
+        focus=true;
+        failed=true;
+        if (!storage || !paired() || counter==UINT32_MAX) return;
+        if (nv.putUInt("sent",counter+1)!=4) return;
+        view.begin(++counter,now);
+        failed=!sendCode(op,counter);
+    }
+    ProcessMessage handleReceived(const meshtastic_MeshPacket &p) override {
+        if (p.decoded.payload.size!=sizeof(Frame) || p.via_mqtt || p.pki_encrypted ||
+            p.transport_mechanism!=meshtastic_MeshPacket_TransportMechanism_TRANSPORT_LORA ||
+            !paired() || !cycle.authorized(p.from,peer,p.to,me(),p.channel==channel)) return ProcessMessage::CONTINUE;
+        Frame f;
+        memcpy(&f,p.decoded.payload.bytes,sizeof(f));
+        auto &h=f.h;
+        uint8_t expected[16];
+        if (memcmp(h.magic,"HY\1",3) || h.from!=p.from || h.to!=p.to || !tag(h,expected)) return ProcessMessage::CONTINUE;
+        volatile uint8_t mismatch=0;
+        for (int j=0;j<16;++j) mismatch |= expected[j]^f.tag[j];
+        if (mismatch) return ProcessMessage::CONTINUE;
+        uint32_t now=millis();
+        if (remote) {
+            if (!view.receive(h.id,h.code,h.seconds,now)) return ProcessMessage::STOP;
+            failed=false;
+        } else {
+            if (h.seconds || !cycle.valid(h.code,h.id)) return ProcessMessage::STOP;
+            source=h.from;
+            if (h.id!=cycle.last && (!storage || nv.putUInt("seen",h.id)!=4)) {
+                if (h.code==Stop) cycle.apply(Stop,h.id,now);
+                failed=true;
+                sendCode(Fault,h.id);
+                return ProcessMessage::STOP;
+            }
+            cycle.apply(h.code,h.id,now);
+            if (h.code!=Status) sendCode(Ack,h.id);
+            sendCode(cycle.phase,h.id,cycle.left(now));
+        }
+        rssi=p.rx_rssi; snr=p.rx_snr;
+        hops=p.hop_start && p.hop_start>=p.hop_limit ? p.hop_start-p.hop_limit : -1;
+        focus=true;
+        return ProcessMessage::STOP;
+    }
+    int32_t runOnce() override {
+        uint32_t now=millis();
+        if (remote) {
+            int action=prg.sample(digitalRead(BUTTON_PIN)==LOW,now);
+            if (action==Stop) command(Stop,now);
+            else if (action==Start) command(Start,now);
+        } else {
+            int old=cycle.phase;
+            cycle.tick(now);
+            digitalWrite(LED_POWER,cycle.led(now)?HIGH:LOW);
+            if (old!=cycle.phase) {
+                sendCode(cycle.phase,cycle.last,cycle.left(now));
+                focus=true;
+            }
+        }
+        if (now>4500 && !ready) {
+            ready=true;
+            focus=true;
+            if (remote && !view.id && paired()) command(Status,now);
+        }
+        if (ready && (focus || now-redraw>=1000)) {
+            UIFrameEvent e;
+            if (focus) {
+                requestFocus();
+                if (screen) screen->setOn(true);
+                e.action=UIFrameEvent::REGENERATE_FRAMESET;
+            }
+            notifyObservers(&e);
+            redraw=now;
+            focus=false;
+        }
+        return 15;
+    }
+
+  public:
+    HydronicModule():SinglePortModule("Hydronic",meshtastic_PortNum_PRIVATE_APP),concurrency::OSThread("Hydronic") {
+        storage=nv.begin(remote?"hydr-tx":"hydr-rx",false);
+        if (storage) storage=hydronic::installPair(nv,me());
+        if (storage) {
+            counter=nv.getUInt("sent",0);
+            cycle.last=nv.getUInt("seen",0);
+        }
+        if (remote) {
+            static_assert(BUTTON_PIN==0, "Heltec V4.2 PRG expected on GPIO0");
+            pinMode(BUTTON_PIN,INPUT_PULLUP);
+            prg.at=millis();
+        } else {
+            pinMode(LED_POWER,OUTPUT);
+            digitalWrite(LED_POWER,LOW);
+        }
+    }
+    bool wantUIFrame() override { return true; }
+    Observable<const UIFrameEvent *> *getUIFrameObservable() override { return this; }
+    void drawFrame(OLEDDisplay *d, OLEDDisplayUiState *, int16_t x, int16_t y) override {
+        static const char *names[]={"WAIT REPLY","","","","STARTING","RUNNING","STOPPING","STOPPED","ERROR","ACK / WAIT"};
+        char buf[44];
+        uint32_t now=millis();
+        int state=remote?view.phase:cycle.phase;
+        const char *label=names[state];
+        if (!storage || failed) label="ERROR";
+        else if (!paired()) label="PAIR REQUIRED";
+        else if (remote && view.lost(now)) label="NO REPLY";
+        else if (remote && !view.id) label="UNKNOWN";
+        uint32_t age=(now-view.at)/1000;
+        uint32_t left=remote?(view.seconds>age?view.seconds-age:0):cycle.left(now);
+        d->setTextAlignment(TEXT_ALIGN_LEFT);
+        d->setFont(ArialMT_Plain_10);
+        snprintf(buf,sizeof(buf),"HY %s   %us",remote?"REMOTE":"RECEIVER",unsigned(left));
+        d->drawString(x,y,buf);
+        d->drawString(x,y+13,label);
+        if (remote) snprintf(buf,sizeof(buf),"BAT %d%%   #%u",powerStatus?int(powerStatus->getBatteryChargePercent()):-1,unsigned(view.id));
+        else snprintf(buf,sizeof(buf),"From !%08x",unsigned(source));
+        d->drawString(x,y+26,buf);
+        if (rssi) snprintf(buf,sizeof(buf),"%d dBm %.1f dB H%d",rssi,snr,hops);
+        else strcpy(buf,"RSSI --  SNR --  H--");
+        d->drawString(x,y+39,buf);
+    }
+};

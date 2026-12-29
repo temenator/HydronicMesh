@@ -1,0 +1,16 @@
+# HydronicDefaults.h / Heltec V4.2 / lab profile
+lora:
+  region: RU
+  usePreset: true
+  modemPreset: MEDIUM_FAST
+  channelNum: 1
+  overrideFrequency: 868.825
+  hopLimit: 7
+  txPower: 20
+  txEnabled: true
+  sx126xRxBoostedGain: true
+  overrideDutyCycle: false
+
+device:
+  role: CLIENT_MUTE
+  rebroadcastMode: NONE

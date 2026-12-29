@@ -1,0 +1,18 @@
+{
+  "remote.factory.bin": {
+    "bytes": 2185760,
+    "sha256": "26e1906f87c116823df7b950ed9d5acf7574de66b7dc294f0a3187413e5fd110"
+  },
+  "remote.bin": {
+    "bytes": 2120224,
+    "sha256": "2e21fe6c657871bb3d04b5c254d6f336e1fbd02a37b125d765b9a1041b16c54b"
+  },
+  "receiver.factory.bin": {
+    "bytes": 2189872,
+    "sha256": "a5be0690ee17d97f561dc16e8438f47aaea7faa426109beb41a71c03b785c590"
+  },
+  "receiver.bin": {
+    "bytes": 2124336,
+    "sha256": "36f01bfd23e965c144bbca5bddff9882b925acb2fa151b9621bb3465b70e924e"
+  }
+}

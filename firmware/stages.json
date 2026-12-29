@@ -1,0 +1,137 @@
+{
+  "0": {
+    "parent": null,
+    "targets": [
+      "heltec-v4"
+    ],
+    "files": {}
+  },
+  "1": {
+    "parent": "0",
+    "targets": [
+      "hydronic-remote",
+      "hydronic-receiver"
+    ],
+    "files": {
+      "src/mesh/Router.cpp": "9ef52ed67fe3af0ade2d9ba265495ce1fbaa989cdefc91168e2c84560b71e71b",
+      "src/modules/HydronicCore.h": "a450a8557bb0898dc44657357584538d9d1cf655f0115801f2a40b04eacb39cd",
+      "src/modules/HydronicDefaults.h": "eaade8979bf98856d5e7c43bf811f2a1ee7c68b9ebeeb278fcb6f8e721604b73",
+      "src/modules/HydronicModule.h": "19081110d6019eeb1dbb84fb46b82514b48bcc8189c39b267394e9582fe4724b",
+      "src/modules/Modules.cpp": "9f2f1f3f51f9c63d16e6874b93bc9e40c43f2f9fa1f91f5632d10a2da1c0eca5",
+      "src/modules/StatusLEDModule.cpp": "f603c920f12486f7b9cf560bbcbfeef570c39166dc7e5ac1929bdd49dab10e13",
+      "variants/esp32s3/hydronic/platformio.ini": "45a79036b07968a745b1d11bfcbce93144e41b9a05e31afca6ccf8409953c99e"
+    }
+  },
+  "1-prg": {
+    "parent": "1",
+    "targets": [
+      "hydronic-remote",
+      "hydronic-receiver"
+    ],
+    "files": {
+      "src/input/InputBroker.cpp": "c529577e6ae124cda3f2c832040aafb8d246fa79b200a6782cc400cc49dc9412",
+      "src/modules/HydronicCore.h": "ab3c9f3283ce0e18f9a3ef6463b69ffee352aba59da885772617859851e986aa",
+      "src/modules/HydronicModule.h": "4528affb6d58ea8b1293e6d5f2f2b9d63716af7ed1d3019398f79188c802ba00"
+    }
+  },
+  "1-auto": {
+    "parent": "1-prg",
+    "targets": [
+      "hydronic-remote",
+      "hydronic-receiver"
+    ],
+    "files": {
+      "src/input/InputBroker.cpp": "c529577e6ae124cda3f2c832040aafb8d246fa79b200a6782cc400cc49dc9412",
+      "src/mesh/Router.cpp": "9ef52ed67fe3af0ade2d9ba265495ce1fbaa989cdefc91168e2c84560b71e71b",
+      "src/modules/HydronicCore.h": "ab3c9f3283ce0e18f9a3ef6463b69ffee352aba59da885772617859851e986aa",
+      "src/modules/HydronicDefaults.h": "eaade8979bf98856d5e7c43bf811f2a1ee7c68b9ebeeb278fcb6f8e721604b73",
+      "src/modules/HydronicModule.h": "4795b16f541201e06054f4595e88d2e40abd23fdec130c4e01436fb707f8adfa",
+      "src/modules/HydronicProvision.h": "064372d40c2d41e7c8f0436d85345692db113603f2d889f658173da29cc19a48",
+      "src/modules/Modules.cpp": "9f2f1f3f51f9c63d16e6874b93bc9e40c43f2f9fa1f91f5632d10a2da1c0eca5",
+      "src/modules/StatusLEDModule.cpp": "f603c920f12486f7b9cf560bbcbfeef570c39166dc7e5ac1929bdd49dab10e13",
+      "variants/esp32s3/hydronic/platformio.ini": "45a79036b07968a745b1d11bfcbce93144e41b9a05e31afca6ccf8409953c99e"
+    }
+  },
+  "2": {
+    "parent": "1-auto",
+    "targets": [
+      "hydronic-remote",
+      "hydronic-receiver"
+    ],
+    "files": {
+      "src/main.cpp": "5154727f380750257e803ab6e4ac0202f6d9a3ec8ccff93e2756691fa5d8052e",
+      "src/modules/HydronicEco.h": "e4664fdbf8a226e7c625e18221fa69f34d78844231ac6d02bfb91ed6db2acb0e",
+      "src/modules/HydronicModule.h": "3f8fbfd489b345932086f8f1ce78de747ecc7ec0979ce36508a89fe3d984258b",
+      "src/graphics/draw/UIRenderer.cpp": "5b7c9aa04ad49113741ab1742b8e6d5a1a347d2ba3a6b57809c33e88e0640df5"
+    }
+  },
+  "2-fix": {
+    "parent": "2",
+    "targets": [
+      "hydronic-remote"
+    ],
+    "files": {
+      "src/modules/HydronicModule.h": "e1bf3f181234cdaf1c7874b00f98845ac4e4c5c5143eb1fef11044ce3a44c619"
+    }
+  },
+  "3": {
+    "parent": "2",
+    "targets": [
+      "hydronic-remote",
+      "hydronic-receiver"
+    ],
+    "files": {
+      "src/main.cpp": "d591ee5c72505ccf0243e4e38f70fb76d0d010cee1a9e35c670dfb4021f73b03",
+      "src/graphics/Screen.cpp": "9c27cfe8322c745407c28de7b5885b03c53684d45434e3dda81ff63a41c1c5e9",
+      "src/modules/HydronicCore.h": "a84a3d80caa89fb03794cda3d6c294e73b8803460ad8bc4ce35a53dbcd260446",
+      "src/modules/HydronicEco.h": "fa27fd81755b50a7e11d9775559a0fe4457814a42336497c0950905be24aaea5",
+      "src/modules/HydronicModule.h": "1cd4aea3043e6d6ee4ba11fce99e8c1c9f622c6e294ed0219089351ad8ce993e"
+    }
+  },
+  "3.1": {
+    "parent": "3",
+    "targets": [
+      "hydronic-remote",
+      "hydronic-receiver"
+    ],
+    "files": {
+      "src/mesh/Router.cpp": "e293f896b31924232e2a2189ae4cbfb0a3f67dcb0b3c35d31fbe7722bc188e77",
+      "src/modules/HydronicModule.h": "03e2d39d3e6bb43a919f5132ed4ab0e046a202f2582d5a3287a153fe2e0a663d",
+      "src/modules/HydronicWire.h": "4b271476098784f81c59d6b609c71e3d68fe0aa8802670b00eab73d6cffaf2b9"
+    }
+  },
+  "3.2": {
+    "parent": "3.1",
+    "targets": [
+      "hydronic-remote"
+    ],
+    "files": {
+      "src/modules/HydronicCore.h": "299d6660807745b8b516eda6a7cf8eaa2d134161f8a7810ce1c641311fe32a26",
+      "src/modules/HydronicEco.h": "b7062a526e6422875425408e295effc7663ef4ad3fd2c4f525388791b3bea0e6",
+      "src/modules/HydronicModule.h": "0292b523916e7e6f87c7d6e460fc020d010c95d3acb55dc6ba7cb561588ae135"
+    }
+  },
+  "3.3": {
+    "parent": "3.2",
+    "targets": [
+      "hydronic-remote",
+      "hydronic-receiver"
+    ],
+    "files": {
+      "src/main.cpp": "090a82fdb5e40500afe9bf890a0cac059ab56ff0bcb773b083ecd63c4ad3ff86",
+      "src/Power.cpp": "81931be0faf8d2b3467abda3f2e3e3c24dc6cd9a47a4dfc39a41bd32a3131bb5",
+      "src/sleep.cpp": "5c271598a4074519b6cc5d82ddb302d12f41b8f653680fb28bd25e1b67acd69a",
+      "src/mesh/RadioLibInterface.h": "15889bd23e5929dc0a85f5993a264f47eb70fffa0fa40078dace366a6b744505",
+      "src/modules/HydronicModule.h": "13b17659108fa15fef155d284f6f271b5ba0c0d22d233af43b1c782301f607c5"
+    }
+  },
+  "3.4": {
+    "parent": "3.3",
+    "targets": [
+      "hydronic-remote"
+    ],
+    "files": {
+      "src/SerialConsole.cpp": "ab5aa1f329e7c661c9d7c03dcfca73c8c5f078b088c1727902666a4e95cc167e"
+    }
+  }
+}

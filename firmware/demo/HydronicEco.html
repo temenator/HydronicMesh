@@ -1,0 +1,32 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hydronic · Пульт</title>
+<style>
+body{margin:0;background:#14191e;color:#f5fafb;font:18px system-ui}main{max-width:580px;margin:5vh auto;padding:20px}header,section{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{letter-spacing:2px;font-size:14px;color:#8be4ce}canvas{display:block;width:100%;image-rendering:pixelated;background:#000;border-radius:5px}figure{margin:24px 0;padding:5%;background:#262f36;border-radius:24px;box-shadow:inset 0 1px 1px #566471}button{border:none;font:inherit;font-weight:650;padding:14px;border-radius:12px;background:#36444e;color:white;cursor:pointer;flex:1}button:first-child{background:#96ebcd;color:#112721}button:active{transform:translateY(2px)}p{line-height:1.55;color:#b4c5d1}summary{cursor:pointer;color:#96ebcd}#state{min-height:3em;font-weight:600;color:white}small{font-size:13px;color:#b4c5d1}
+</style><main><header>HYDRONIC <small>МАКЕТ · OLED 128 × 64</small></header>
+<figure><canvas width="128" height="64" aria-label="Таймер"></canvas></figure>
+<section><button id="start">Пуск</button><button id="stop">Стоп</button><button id="loss">Нет связи</button></section>
+<p id="state"></p><details open><summary>Как работает пульт</summary><p>На экране платы только две цифры. В этом примере они показывают секунды. Короткое нажатие PRG запускает цикл, удержание от 1 секунды останавливает его.</p><p>При потере связи приёмник закончит цикл самостоятельно. Верни связь, чтобы запросить состояние. После подтверждения остановки пульт показывает 00 ещё 15 секунд и засыпает.</p></details><small>Моделирование без подключения к устройствам</small></main>
+<script>
+const $=s=>document.querySelector(s),ctx=$('canvas').getContext('2d');
+const rect=[[4,1,46,9],[44,5,10,25],[44,34,10,25],[4,54,46,9],[0,34,10,25],[0,5,10,25],[4,28,46,8]];
+function draw(n){
+ ctx.clearRect(0,0,128,64);ctx.fillStyle='#fff';
+ if(n===null)return;
+ for(let i=0;i<2;i++){
+ let v=n<0?-1:i?n%10:Math.floor(n/10),mask=v<0?121:[63,6,91,79,102,109,125,7,127,111][v];
+ rect.forEach(([x,y,w,h],j)=>{if(mask&(1<<j))ctx.fillRect(x+5+i*64-(v===1?22:0),y,w,h)})
+ }}
+let end=0,ack=0,online=true,active=false;
+function update(now=performance.now()){
+ let t=Math.max(0,Math.ceil((end-now)/1000));
+ if(active&&!t&&online&&!ack)ack=now;
+ if(ack&&now-ack>=15000)active=false;
+ let text=!active?'Пульт спит · приёмник слушает LoRa':!online?'Связь потеряна · состояние неизвестно':!t?'Остановка подтверждена · сон через '+Math.ceil((15000-now+ack)/1000)+' с':t>25?'Запуск':t>5?'Работа':'Остановка';
+ draw(!active?null:!online?-2:t);
+ $('#state').textContent=text;
+ $('#loss').textContent=online?'Нет связи':'Вернуть';
+}
+$('#start').onclick=()=>{let now=performance.now();if(online&&now>=end){active=true;end=now+30000;ack=0}update(now)};
+$('#stop').onclick=()=>{let now=performance.now();if(online&&end>now)end=Math.min(end,now+5000);update(now)};
+$('#loss').onclick=()=>{if(active){online=!online;ack=0;update()}};
+let sid=setInterval(()=>update(),100);$('#start').click();
+</script></html>
