@@ -1,0 +1,27 @@
+# Pairing records and hardware dumps must stay outside this repository.
+*.seed
+*.bin
+*.dpapi
+*.private.*
+*.checked
+*.flashed
+*.log
+*.bak
+*.key
+*.pem
+*.env
+.env*
+.private/
+private/
+*Private/
+pair-*/
+backups/
+.pio/
+.venv/
+.vscode/
+__pycache__/
+*.py[cod]
+~$*
+.DS_Store
+Thumbs.db
+
